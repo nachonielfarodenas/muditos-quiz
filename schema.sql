@@ -1,0 +1,3 @@
+CREATE TABLE users(name TEXT PRIMARY KEY, invite TEXT UNIQUE, hash TEXT, token TEXT, fails INTEGER DEFAULT 0, fail_day TEXT);
+CREATE TABLE days(day TEXT PRIMARY KEY, q TEXT);
+CREATE TABLE plays(name TEXT, day TEXT, n INTEGER DEFAULT 0, shown INTEGER, score INTEGER DEFAULT 0, ms INTEGER DEFAULT 0, bonus TEXT, lat REAL, lng REAL, dist INTEGER, answers TEXT, PRIMARY KEY(name,day));

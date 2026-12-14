@@ -1,0 +1,189 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Muditos Quiz</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&display=swap">
+<style>
+:root,:root[data-theme]{color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+body{margin:0 auto;max-width:32rem;padding:max(16px,env(safe-area-inset-top)) 16px 32px;background:#141414;color:#fff;font:16px/1.4 system-ui,sans-serif}
+h1{font:400 40px "Bebas Neue",Impact,sans-serif;color:#e50914;letter-spacing:.04em;margin:0 0 12px}h2{font-size:22px;line-height:1.25}h3{font-size:17px;margin:24px 0 8px}p{color:#b3b3b3}
+input,button{width:100%;margin-top:10px;padding:13px;border:0;border-radius:4px;background:#2f2f2f;color:#fff;font:inherit;cursor:pointer}
+button:active{transform:scale(.97)}button:focus-visible,input:focus-visible{outline:3px solid #fff}
+.go{background:#fff;color:#000;font-weight:700}
+.hero{min-height:340px;display:flex;flex-direction:column;justify-content:flex-end;padding:20px;border-radius:12px;border:1px solid #333;background:linear-gradient(transparent 20%,#000e),radial-gradient(circle at 70% 25%,#e50914,#4a0306 45%,#141414 80%)}
+.hero b{font:400 68px/.95 "Bebas Neue",Impact,sans-serif}.hero p{color:#ddd;margin:8px 0}
+.row{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
+.row button{flex:0 0 108px;height:150px;display:flex;align-items:flex-end;padding:8px;border-radius:6px;font-weight:700;font-size:14px;background:linear-gradient(160deg,hsl(var(--h) 65% 42%),#111)}
+.bar{height:4px;background:#444}.bar i{display:block;height:100%;width:100%;background:#e50914}
+.apps{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.apps .app{margin:0;padding:0;background:none}
+.app i{display:flex;align-items:flex-end;aspect-ratio:4/5;max-height:210px;width:100%;padding:12px;border-radius:8px;font-style:normal;font-weight:800;font-size:19px;text-align:left;line-height:1.15;overflow-wrap:anywhere;background:linear-gradient(160deg,#8b1118,#1c0406)}
+.app:nth-child(2) i{background:linear-gradient(160deg,#15508a,#050f1c)}.app:nth-child(3) i{background:linear-gradient(160deg,#6b2a8c,#14061c)}.app:nth-child(4) i{background:linear-gradient(160deg,#9a6410,#1c1103)}
+.app:disabled{cursor:default}
+#map{height:55vh;border-radius:8px}
+nav{display:flex;gap:8px;margin-top:28px}nav button{border-radius:99px;padding:7px 4px;font-size:13px;background:transparent;border:1px solid #666}nav button[aria-pressed=true]{background:#fff;color:#000}
+table{width:100%;border-collapse:collapse}td{padding:10px 6px;border-bottom:1px solid #2f2f2f}
+td:first-child{font:400 56px/1 "Bebas Neue",Impact,sans-serif;color:#141414;-webkit-text-stroke:2px #888;width:56px}td:nth-child(n+3){text-align:right}td:last-child{color:#888}
+html{min-height:100%;background:#141414}
+body{background:transparent;transition:background-color .25s}
+html.ok{background:linear-gradient(#1f9d4c,#07301a 70%) fixed}
+html.ko{background:linear-gradient(#e50914,#3d0306 70%) fixed}
+.apps{grid-template-columns:1fr;gap:10px}
+.app i,.app:nth-child(n) i{aspect-ratio:auto;max-height:none;min-height:62px;align-items:center;padding:14px 16px;font-size:18px;border-radius:6px;background:#2f2f2f;border-left:4px solid #e50914}
+.time{display:flex;align-items:center;gap:12px;font-size:14px}
+.bar{flex:1;height:5px;background:#555;position:relative}.bar i{width:0;position:relative;background:#22c55e}
+.bar i::after{content:"";position:absolute;right:-7px;top:-5px;width:15px;height:15px;border-radius:50%;background:inherit}
+.row button{position:relative}.row svg{position:absolute;top:30px;left:50%;width:58px;height:58px;margin-left:-29px;fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.row button{margin:0;border:0;color:#fff;text-align:left;justify-content:flex-start}.row button[aria-pressed=true]{box-shadow:inset 0 0 0 3px #fff}.row button[aria-pressed=true]::after{content:'×2';position:absolute;top:6px;right:8px;font-weight:800}
+body:has(.hero) h1{display:none}
+#m>img{display:block;margin:0 auto 14px;max-width:70%;height:200px;object-fit:contain;background:#fff;padding:10px;border-radius:8px}
+#pinmap{height:300px;border-radius:8px}.leaflet-tooltip{color:#000}
+.row button.none{background:#555}.row button.none[aria-pressed=true]::after{content:none}
+.card{margin-top:10px;padding:12px;border-radius:8px;background:#1f1f1f;border-left:4px solid #e50914}.card.good{border-color:#22c55e}.card b,.card small{display:block}.card small{color:#888}.card p{margin:6px 0 0;font-size:14px}
+</style></head><body>
+<h1>Muditos Quiz</h1><main id="m"></main><div id="pins"></div><nav id="nav"></nav><div id="chart"></div><table id="rank"></table><div id="review"></div>
+<script>
+const $=id=>document.getElementById(id);
+const el=(t,x='',p)=>{const e=document.createElement(t);e.textContent=x;if(p)e.onclick=p;return e};
+const show=(...n)=>$('m').replaceChildren(...n);
+let token=localStorage.getItem('token'),timer;
+async function call(path,body){
+  const r=await fetch('/api/'+path,{method:body?'POST':'GET',headers:{authorization:token||''},body:body&&JSON.stringify(body)});
+  const d=await r.json();
+  if(r.status===401){token=null;login()}
+  if(!r.ok)throw new Error(d.error);
+  return d;
+}
+const go=(t,f)=>{const b=el('button',t,f);b.className='go';return b};
+const fail=e=>show(el('p',e.message),go('Volver',home));
+function login(){
+  const name=el('input'),code=el('input'),msg=el('p');
+  name.placeholder='Tu nombre';code.placeholder='Tu código';name.maxLength=20;
+  name.autocomplete='username';code.autocomplete='off';code.autocapitalize='characters';
+  show(el('p','Solo tendrás que hacerlo una vez en este dispositivo.'),name,code,go('Entrar',async()=>{
+    try{token=(await call('login',{name:name.value,code:code.value})).token;localStorage.setItem('token',token);home()}
+    catch(e){msg.textContent=e.message}
+  }),msg);
+}
+const ICONS=[
+ 'M3 9l9-5 9 5zM5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18',
+ 'M12 3a9 9 0 100 18 9 9 0 000-18M3 12h18M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18',
+ 'M9 3h6M10 3v6l-5 10q-1 2 1 2h12q2 0 1-2l-5-10V3M8 15h8',
+ 'M5 5h14v10H5zM2 19h20',
+ 'M3 6h18v12H3zM8 10a2 2 0 100 4 2 2 0 000-4M16 10a2 2 0 100 4 2 2 0 000-4M10 12h4',
+ 'M12 3a9 9 0 100 18 9 9 0 000-18M12 8l4 3-1.5 4.500h-5L8 11zM12 8V3M16 11l5-1M14.500 15.500l3 4M9.500 15.500l-3 4M8 11l-5-1',
+ 'M12 3a5 5 0 100 10 5 5 0 000-10M4 21c0-4 3.500-6 8-6s8 2 8 6',
+ 'M3 9h18v11H3zM3 9l1-4 17 1v3M9 5l-2 4M15 6l-2 3',
+ 'M12 3a9 9 0 100 18q2 0 1.500-2t1.500-3h3q3 0 3-4c0-5-4-9-9-9M7.500 11h.01M10 7h.01M15 7.500h.01'];
+let cat=null;
+async function home(){
+  if(!token)return login();
+  for(const x of ['nav','rank','pins','chart','review'])$(x).replaceChildren();
+  show(el('p','Cargando…'));
+  try{
+    const r=await call('review');
+    show(el('h2',`Hoy: ${r.score} puntos`),el('p','Ya has jugado el quiz de hoy. Mañana hay 15 preguntas nuevas.'));
+    await rank('day');nav();review(r.items);
+  }catch(e){if(token)lobby()}
+}
+function review(items){
+  $('review').replaceChildren(el('h3','Tus respuestas'),...items.map((q,i)=>{
+    const card=el('div');card.className='card '+(q.ok?'good':'bad');
+    card.append(el('b',`${q.ok?'✅':'❌'} ${i+1}. ${q.p}`),el('small',`${q.cat} · ${q.pts} puntos`));
+    if(q.map)card.append(el('p',q.why||''));
+    else{
+      card.append(el('p',q.mine===null?'No respondiste.':`Tu respuesta: ${q.mine}`));
+      if(!q.ok)card.append(el('p',`Correcta: ${q.answer}`));
+      card.append(el('p',q.why||''));
+      if(!q.ok&&q.whyMine)card.append(el('p',`Por qué no es «${q.mine}»: ${q.whyMine}`));
+    }
+    return card;
+  }));
+}
+function lobby(){
+  const hero=el('div');hero.className='hero';
+  hero.append(el('b','Muditos Quiz'),el('p','Hoy es un buen día para que Chimo aprenda algo nuevo'),el('p','15 preguntas · 5 segundos · elige abajo tu categoría ×2. El ranking se abre al terminar.'),go('▶ Jugar',next));
+  const row=el('div');row.className='row';
+  row.append(...['Historia','Geografía','Ciencia','Tecnología y negocios','Cultura pop','Deportes','¿Quién es?','Series y películas','Arte y literatura'].map((c,i)=>{const s=el('button',c,()=>{cat=i;[...row.children].forEach(b=>b.setAttribute('aria-pressed',b===s))});s.setAttribute('aria-pressed',cat===i);s.style.setProperty('--h',i*36);s.insertAdjacentHTML('afterbegin',`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[i]}"/></svg>`);return s}));
+  const none=el('button','No jugar',()=>{cat=-1;[...row.children].forEach(b=>b.setAttribute('aria-pressed',b===none))});
+  none.className='none';none.setAttribute('aria-pressed',cat===-1);
+  none.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 100 18 9 9 0 000-18M5.600 5.600l12.800 12.800"/></svg>');
+  row.prepend(none);
+  show(hero,el('h3','Elige tu categoría ×2'),el('p','Acertar vale doble. Cada fallo en ella resta 50.'),row);
+}
+async function next(){
+  document.documentElement.className='';
+  try{
+    const q=await call('next'+(cat===null?'':'?c='+cat));
+    if(q.done)return home();
+    const clock=el('p'),verdict=el('h2'),box=el('div');let sent=false,open=false,pin,chosen,end;
+    verdict.setAttribute('aria-live','assertive');box.hidden=true;
+    const send=async a=>{
+      if(sent)return;sent=true;clearInterval(timer);
+      box.querySelectorAll('button').forEach(b=>b.disabled=true);
+      try{
+        const r=await call('answer',{n:q.n,day:q.day,...a});
+        const none=a.k===undefined&&a.lat===undefined;
+        verdict.textContent=none?`Tiempo agotado · ${r.pts}`:q.map?`${r.pts}% de cercanía · ${r.pts} puntos`:r.pts>0?`✅ Verdadera · +${r.pts}`:`❌ Falsa · ${r.pts}`;
+        document.documentElement.className=r.pts>=(q.map?50:1)?'ok':'ko';
+        if(chosen)chosen.querySelector('i').style.background=r.pts>0?'#28b446':'#ff3b30';
+        setTimeout(next,1400);
+      }catch(e){fail(e)}
+    };
+    if(q.map){
+      const m=el('div');m.id='map';
+      box.append(m,go('Confirmar chincheta',()=>{if(pin){const p=pin.getLatLng().wrap();send({lat:p.lat,lng:p.lng})}}));
+    }else{
+      box.className='apps';
+      box.append(...q.o.map((o,k)=>{const b=el('button','',()=>{chosen=b;send({k})});b.className='app';b.append(el('i',o));return b}));
+    }
+    const bar=el('div'),fill=el('i');bar.className='bar';bar.append(fill);
+    const time=el('div'),secs=el('span','0:02');time.className='time';time.append(bar,secs);
+    const pic=el('img');pic.hidden=!q.img;if(q.img){pic.src=q.img;pic.alt='Imagen de la pregunta'}
+    show(clock,time,el('h2',q.p),pic,verdict,box);
+    const start=Date.now()+2000;
+    const tick=()=>{
+      const now=Date.now();
+      if(now<start){const read=2000-(start-now);fill.style.width=read/70+'%';fill.style.background='#22c55e';secs.textContent='0:0'+Math.ceil((start-now)/1000);clock.textContent=`${q.cat} · ${q.n+1} de 15 · Lee la pregunta`;return}
+      if(!open){
+        open=true;box.hidden=false;end=start+5000;
+        if(q.map){
+          const map=L.map('map',{worldCopyJump:true}).setView([20,0],1);
+          L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap, © CARTO'}).addTo(map);
+          map.on('click',e=>{if(pin)pin.setLatLng(e.latlng);else pin=L.circleMarker(e.latlng,{radius:9,color:'#c43350',fillOpacity:1}).addTo(map)});
+        }
+      }
+      const left=Math.ceil((end-now)/1000);const gone=Math.min(5000,now-start);fill.style.width=(2000+gone)/70+'%';fill.style.background=gone<3000?'#facc15':'#e50914';secs.textContent='0:0'+Math.max(0,left);
+      clock.textContent=`${q.cat} · ${q.n+1} de 15${left<=2?' · vale la mitad':''}`;
+      if(left<=0)send(q.map&&pin?{lat:pin.getLatLng().wrap().lat,lng:pin.getLatLng().wrap().lng}:{});
+    };
+    clearInterval(timer);timer=setInterval(tick,100);tick();
+  }catch(e){fail(e)}
+}
+const far=x=>x.dist===null?'sin chincheta':x.dist===0?'acierto pleno':`a ${x.dist} km`;
+async function pins(){
+  const data=await call('pins');
+  const box=el('div');box.id='pinmap';
+  $('pins').replaceChildren(el('h3','Las chinchetas de hoy'),el('p',data.p),box,...data.pins.map((x,i)=>el('p',`${i+1}. ${x.name}: ${far(x)}`)));
+  const map=L.map(box,{worldCopyJump:true}).setView([20,0],1);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap, © CARTO'}).addTo(map);
+  data.target.forEach(t=>L.circleMarker(t,{radius:7,color:'#16a34a',fillOpacity:1}).addTo(map));
+  data.pins.filter(x=>x.lat!==null).forEach(x=>L.circleMarker([x.lat,x.lng],{radius:7,color:'#e50914',fillOpacity:1}).addTo(map).bindTooltip(el('span',x.name),{permanent:true,direction:'top'}));
+}
+function chart(p,rows){
+  if((p!=='week'&&p!=='month')||!rows.length)return $('chart').replaceChildren();
+  const n=rows[0].serie.length,all=rows.flatMap(r=>r.serie),min=Math.min(0,...all),max=Math.max(100,...all);
+  const x=i=>n>1?8+i*304/(n-1):160,y=v=>152-(v-min)*140/(max-min);
+  const lines=[...rows].sort((a,b)=>a.champ-b.champ).map(r=>`<polyline fill="none" stroke="${r.color}" stroke-width="${r.champ?5:2.5}" stroke-linejoin="round" points="${r.serie.map((v,i)=>x(i)+','+y(v)).join(' ')}"/><circle cx="${x(n-1)}" cy="${y(r.serie[n-1])}" r="${r.champ?6:4}" fill="${r.color}"/>`);
+  $('chart').innerHTML=`<svg viewBox="0 0 320 172" width="100%" role="img" aria-label="Evolución de puntos"><line x1="8" x2="312" y1="${y(0)}" y2="${y(0)}" stroke="#444"/>${lines.join('')}<g fill="#888" font-size="10"><text x="8" y="170">${p==='week'?'Lunes':'Día 1'}</text><text x="312" y="170" text-anchor="end">Hoy</text><text x="8" y="10">${max} pts</text></g></svg>`;
+}
+async function rank(p){
+  mark(p);
+  const rows=await call('rank?p='+p);
+  $('rank').replaceChildren(...rows.map((r,i)=>{const tr=el('tr');tr.append(...[i+1,(r.champ?'🏆 ':'')+r.name,r.score,Math.round(r.ms/1000)+' s'].map(x=>el('td',x)));tr.children[1].style.color=r.color;return tr}));
+  chart(p,rows);
+}
+function nav(){pins();$('nav').replaceChildren(...[['Hoy','day'],['Semana','week'],['Mes','month'],['Año','year']].map(([t,p])=>el('button',t,()=>rank(p))));mark('day')}
+function mark(p){[...$('nav').children].forEach((b,i)=>b.setAttribute('aria-pressed',['day','week','month','year'][i]===p))}
+home();
+</script></body></html>

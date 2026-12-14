@@ -1,0 +1,9 @@
+name = "muditos-quiz"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+[assets]
+directory = "public"
+[[d1_databases]]
+binding = "DB"
+database_name = "quince"
+database_id = "PEGA_AQUI_EL_ID"
