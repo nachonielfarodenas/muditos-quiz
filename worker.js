@@ -3,7 +3,7 @@ const CATS=['Historia','Geografía','Ciencia','Tecnología y negocios','Cultura 
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Madrid'}).format(new Date());
 const json=(o,s=200)=>Response.json(o,{status:s});
 const hex=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,'0')).join('');
-const READ=2000,ANSWER=5000;
+const READ=1000,ANSWER=4000;
 
 async function generate(env,day){
   const row=await env.DB.prepare('SELECT q FROM days WHERE day=?').bind(day).first();
@@ -25,6 +25,9 @@ async function image(q){
   let bin='';for(const b of new Uint8Array(await res.arrayBuffer()))bin+=String.fromCharCode(b);
   return `data:${res.headers.get('content-type')||'image/png'};base64,`+btoa(bin);
 }
+
+const BOXES={europa:[-25,34,45,72],sudamerica:[-90,-57,-30,15],norteamerica:[-170,5,-50,75],africa:[-22,-37,60,45],oceania:[110,-50,180,0],asia:[25,-12,150,60]};
+const region=q=>q.region||Object.keys(BOXES).find(n=>{const [W,S,E,N]=BOXES[n];return q.pts.every(([a,o])=>o>=W&&o<=E&&a>=S&&a<=N)})||'mundo';
 
 function km(a,b){
   const r=Math.PI/180,h=Math.sin((b[0]-a[0])*r/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin((b[1]-a[1])*r/2)**2;
@@ -49,6 +52,12 @@ async function auth(env,b){
 }
 
 async function api(req,env){
+  if(new URL(req.url).pathname==='/api/geo'){
+    // Fronteras reales de los países (Natural Earth), guardadas en caché de Cloudflare
+    const r=await fetch('https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-50m.json',{cf:{cacheTtl:604800,cacheEverything:true}});
+    if(!r.ok)return json({error:'mapa'},502);
+    return new Response(r.body,{headers:{'content-type':'application/json','cache-control':'public, max-age=604800'}});
+  }
   const url=new URL(req.url),b=req.method==='POST'?await req.json():{};
   if(url.pathname==='/api/login')return auth(env,b);
   const u=await env.DB.prepare('SELECT name FROM users WHERE token=?').bind(req.headers.get('authorization')||'').first();
@@ -61,7 +70,7 @@ async function api(req,env){
     if(url.pathname==='/api/pins'){
       const q=(await generate(env,day)).find(q=>q.t==='map');
       const {results}=await db.prepare('SELECT name,lat,lng,dist FROM plays WHERE day=? AND n>=15 ORDER BY dist IS NULL,dist').bind(day).all();
-      return json({p:q.p,target:q.pts,pins:results});
+      return json({p:q.p,region:region(q),star:q.star||q.pts[Math.floor(q.pts.length/2)],pins:results.map(r=>({...r,me:r.name===u.name}))});
     }
     // Campeón: el primero del mes anterior
     const end=day.slice(0,8)+'01',last=new Date(end+'T12:00Z');last.setUTCDate(0);
@@ -101,7 +110,23 @@ async function api(req,env){
     })});
   }
 
+  // Salir de la partida da por falladas todas las preguntas pendientes
+  const forfeit=async()=>{
+    const left=qs.slice(s.n),penalty=50*left.filter(q=>q.cat===s.bonus).length;
+    await db.prepare('UPDATE plays SET n=?,shown=NULL,score=score-?,ms=ms+? WHERE name=? AND day=? AND n=?').bind(qs.length,penalty,ANSWER*left.length,u.name,day,s.n).run();
+    s=await get();
+  };
+  const started=()=>(s.n>0||s.shown)&&s.n<qs.length;
+  if(url.pathname==='/api/quit'){if(started())await forfeit();return json({ok:true})}
+
   if(url.pathname==='/api/next'){
+    const sid=url.searchParams.get('sid'),log=JSON.parse(s.answers||'{}');
+    if(started()&&log.sid!==sid)await forfeit();
+    else if(!started()&&log.sid!==sid){
+      log.sid=sid;
+      await db.prepare('UPDATE plays SET answers=? WHERE name=? AND day=?').bind(JSON.stringify(log),u.name,day).run();
+      s=await get();
+    }
     // Una pregunta ya vista y sin responder (recarga) se pierde
     if(s.shown){await db.prepare('UPDATE plays SET n=n+1,shown=NULL,ms=ms+?,score=score-? WHERE name=? AND day=? AND n=? AND shown IS NOT NULL').bind(ANSWER,qs[s.n].cat===s.bonus?50:0,u.name,day,s.n).run();s=await get()}
     if(!s.bonus){
@@ -113,7 +138,7 @@ async function api(req,env){
     const img=qs[s.n].img?await image(qs[s.n]):null;
     await db.prepare('UPDATE plays SET shown=? WHERE name=? AND day=? AND n=? AND shown IS NULL').bind(Date.now(),u.name,day,s.n).run();
     const q=qs[s.n];
-    return json({n:s.n,day,cat:q.cat,p:q.p,img,o:q.o,map:q.t==='map',secs:ANSWER/1000});
+    return json({n:s.n,day,cat:q.cat,p:q.p,img,o:q.o,map:q.t==='map',region:q.t==='map'?region(q):undefined,secs:ANSWER/1000});
   }
 
   if(url.pathname==='/api/answer'){
@@ -124,9 +149,12 @@ async function api(req,env){
     if(!late&&q.t==='map'&&Number.isFinite(b.lat)&&Number.isFinite(b.lng)){
       const dist=Math.max(0,Math.min(...q.pts.map(x=>km(x,[b.lat,b.lng])))-q.r);
       away=Math.round(dist);
-      pts=Math.round(100*Math.exp(-dist/1500));
+      // Proporcional al tamaño del mapa: 100 puntos en el sitio y 0 a más del 35 % de la diagonal de la región
+      const [W,S,E,N]=BOXES[region(q)]||[-180,-60,180,85],R=Math.PI/180,
+        diag=6371*Math.hypot((E-W)*R*Math.cos((S+N)*R/2),(N-S)*R);
+      pts=Math.round(100*Math.max(0,1-dist/(0.35*diag)));
     }else if(!late&&q.t!=='map'&&b.k===q.c)pts=100;
-    if(ms>3300)pts=Math.round(pts/2); // últimos 2 segundos (con margen de red)
+    if(ms>2300)pts=Math.round(pts/2); // últimos 2 segundos (con margen de red)
     if(q.cat===s.bonus)pts=pts>0?pts*2:-50;
     const r=await db.prepare('UPDATE plays SET n=n+1,shown=NULL,score=score+?,ms=ms+? WHERE name=? AND day=? AND n=? AND shown IS NOT NULL').bind(pts,Math.max(0,Math.min(ms,ANSWER)),u.name,day,s.n).run();
     if(!r.meta.changes)return json({error:'Ya respondida'},409);

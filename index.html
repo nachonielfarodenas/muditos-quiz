@@ -1,6 +1,4 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Muditos Quiz</title>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&display=swap">
 <style>
 :root,:root[data-theme]{color-scheme:dark}
@@ -40,6 +38,7 @@ body:has(.hero) h1{display:none}
 #pinmap{height:300px;border-radius:8px}.leaflet-tooltip{color:#000}
 .row button.none{background:#555}.row button.none[aria-pressed=true]::after{content:none}
 .card{margin-top:10px;padding:12px;border-radius:8px;background:#1f1f1f;border-left:4px solid #e50914}.card.good{border-color:#22c55e}.card b,.card small{display:block}.card small{color:#888}.card p{margin:6px 0 0;font-size:14px}
+.geo{display:block;width:100%;max-height:50vh;background:#9ecbf7;border-radius:8px;touch-action:manipulation;cursor:crosshair}
 </style></head><body>
 <h1>Muditos Quiz</h1><main id="m"></main><div id="pins"></div><nav id="nav"></nav><div id="chart"></div><table id="rank"></table><div id="review"></div>
 <script>
@@ -102,7 +101,7 @@ function review(items){
 }
 function lobby(){
   const hero=el('div');hero.className='hero';
-  hero.append(el('b','Muditos Quiz'),el('p','Hoy es un buen día para que Chimo aprenda algo nuevo'),el('p','15 preguntas · 5 segundos · elige abajo tu categoría ×2. El ranking se abre al terminar.'),go('▶ Jugar',next));
+  hero.append(el('b','Muditos Quiz'),el('p','Hoy es un buen día para que Chimo aprenda algo nuevo'),el('p','15 preguntas · 4 segundos · si sales, las que falten se dan por falladas. El ranking se abre al terminar.'),go('▶ Jugar',next));
   const row=el('div');row.className='row';
   row.append(...['Historia','Geografía','Ciencia','Tecnología y negocios','Cultura pop','Deportes','¿Quién es?','Series y películas','Arte y literatura'].map((c,i)=>{const s=el('button',c,()=>{cat=i;[...row.children].forEach(b=>b.setAttribute('aria-pressed',b===s))});s.setAttribute('aria-pressed',cat===i);s.style.setProperty('--h',i*36);s.insertAdjacentHTML('afterbegin',`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[i]}"/></svg>`);return s}));
   const none=el('button','No jugar',()=>{cat=-1;[...row.children].forEach(b=>b.setAttribute('aria-pressed',b===none))});
@@ -111,11 +110,46 @@ function lobby(){
   row.prepend(none);
   show(hero,el('h3','Elige tu categoría ×2'),el('p','Acertar vale doble. Cada fallo en ella resta 50.'),row);
 }
+const REG={europa:[-25,34,45,72],sudamerica:[-90,-57,-30,15],norteamerica:[-170,5,-50,75],africa:[-22,-37,60,45],oceania:[110,-50,180,0],asia:[25,-12,150,60],mundo:[-180,-60,180,85]};
+const sid=crypto.randomUUID();let playing=false,land;
+function decode(t,obj){
+  const [sx,sy]=t.transform.scale,[tx,ty]=t.transform.translate;
+  const arcs=t.arcs.map(a=>{let x=0,y=0;return a.map(([dx,dy])=>[(x+=dx)*sx+tx,(y+=dy)*sy+ty])});
+  const ring=ix=>ix.flatMap((i,k)=>{const a=i<0?arcs[~i].slice().reverse():arcs[i];return k?a.slice(1):a});
+  return t.objects[obj].geometries.flatMap(g=>g.type==='Polygon'?[g.arcs.map(ring)]:g.type==='MultiPolygon'?g.arcs.map(p=>p.map(ring)):[]);
+}
+const loadLand=()=>land??=fetch('/api/geo').then(r=>{if(!r.ok)throw new Error('mapa');return r.json()}).then(t=>decode(t,'countries')).catch(e=>{land=null;throw e});
+loadLand().catch(()=>{});
+const svgEl=(tag,attrs,text)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text)e.textContent=text;return e};
+async function worldMap(region){
+  const [W,S,E,N]=REG[region]||REG.mundo,k=region==='mundo'?1:Math.cos((S+N)*Math.PI/360),u=(E-W)*k/100,geo=await loadLand();
+  const svg=svgEl('svg',{viewBox:`${W*k} ${-N} ${(E-W)*k} ${N-S}`,class:'geo'});
+  const polys=geo;
+  const inView=p=>{const r=p[0];let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const [x,y] of r){a=Math.min(a,x);b=Math.max(b,x);c=Math.min(c,y);d=Math.max(d,y)}return b>=W&&a<=E&&d>=S&&c<=N};
+  svg.append(svgEl('path',{d:polys.filter(inView).map(p=>p.map(r=>'M'+r.map(([x,y])=>(x*k).toFixed(2)+' '+(-y).toFixed(2)).join('L')+'Z').join('')).join(''),fill:'#efe3b8',stroke:'#7d6a3a','stroke-width':.6,'stroke-linejoin':'round','vector-effect':'non-scaling-stroke'}));
+  svg.pin=(lat,lng,color,label)=>{
+    const g=svgEl('g',{});
+    g.append(svgEl('circle',{cx:lng*k,cy:-lat,r:2.2*u,fill:color,stroke:'#111','stroke-width':.6*u}));
+    if(label)g.append(svgEl('text',{x:lng*k,y:-lat-3.2*u,'text-anchor':'middle','font-size':4*u,'font-weight':700,fill:'#111',stroke:'#fff','stroke-width':u,'paint-order':'stroke'},label));
+    svg.append(g);return g;
+  };
+  svg.star=(lat,lng)=>svg.append(svgEl('text',{x:lng*k,y:-lat+3*u,'text-anchor':'middle','font-size':9*u},'⭐'));
+  svg.where=e=>{const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());return{lat:-p.y,lng:p.x/k}};
+  return svg;
+}
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden&&playing){
+    playing=false;clearInterval(timer);
+    fetch('/api/quit',{method:'POST',keepalive:true,headers:{authorization:token},body:'{}'}).catch(()=>{});
+    show(el('h2','Has salido del juego'),el('p','Las preguntas que faltaban cuentan como falladas.'),go('Ver resultados',home));
+  }
+});
 async function next(){
   document.documentElement.className='';
   try{
-    const q=await call('next'+(cat===null?'':'?c='+cat));
-    if(q.done)return home();
+    const q=await call('next?sid='+sid+(cat===null?'':'&c='+cat));
+    if(q.done){playing=false;return home()}
+    playing=true;
     const clock=el('p'),verdict=el('h2'),box=el('div');let sent=false,open=false,pin,chosen,end;
     verdict.setAttribute('aria-live','assertive');box.hidden=true;
     const send=async a=>{
@@ -127,48 +161,41 @@ async function next(){
         verdict.textContent=none?`Tiempo agotado · ${r.pts}`:q.map?`${r.pts}% de cercanía · ${r.pts} puntos`:r.pts>0?`✅ Verdadera · +${r.pts}`:`❌ Falsa · ${r.pts}`;
         document.documentElement.className=r.pts>=(q.map?50:1)?'ok':'ko';
         if(chosen)chosen.querySelector('i').style.background=r.pts>0?'#28b446':'#ff3b30';
-        setTimeout(next,1400);
+        setTimeout(()=>{if(playing)next()},1400);
       }catch(e){fail(e)}
     };
     if(q.map){
-      const m=el('div');m.id='map';
-      box.append(m,go('Confirmar chincheta',()=>{if(pin){const p=pin.getLatLng().wrap();send({lat:p.lat,lng:p.lng})}}));
+      const svg=await worldMap(q.region);let mine;
+      svg.onclick=e=>{pin=svg.where(e);mine?.remove();mine=svg.pin(pin.lat,pin.lng,'#2f55e8')};
+      box.append(svg,go('Confirmar chincheta',()=>{if(pin)send(pin)}));
     }else{
       box.className='apps';
       box.append(...q.o.map((o,k)=>{const b=el('button','',()=>{chosen=b;send({k})});b.className='app';b.append(el('i',o));return b}));
     }
     const bar=el('div'),fill=el('i');bar.className='bar';bar.append(fill);
-    const time=el('div'),secs=el('span','0:02');time.className='time';time.append(bar,secs);
+    const time=el('div'),secs=el('span','0:01');time.className='time';time.append(bar,secs);
     const pic=el('img');pic.hidden=!q.img;if(q.img){pic.src=q.img;pic.alt='Imagen de la pregunta'}
     show(clock,time,el('h2',q.p),pic,verdict,box);
-    const start=Date.now()+2000;
+    const start=Date.now()+1000;
     const tick=()=>{
       const now=Date.now();
-      if(now<start){const read=2000-(start-now);fill.style.width=read/70+'%';fill.style.background='#22c55e';secs.textContent='0:0'+Math.ceil((start-now)/1000);clock.textContent=`${q.cat} · ${q.n+1} de 15 · Lee la pregunta`;return}
+      if(now<start){const read=1000-(start-now);fill.style.width=read/50+'%';fill.style.background='#22c55e';secs.textContent='0:0'+Math.ceil((start-now)/1000);clock.textContent=`${q.cat} · ${q.n+1} de 15 · Lee la pregunta`;return}
       if(!open){
-        open=true;box.hidden=false;end=start+5000;
-        if(q.map){
-          const map=L.map('map',{worldCopyJump:true}).setView([20,0],1);
-          L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap, © CARTO'}).addTo(map);
-          map.on('click',e=>{if(pin)pin.setLatLng(e.latlng);else pin=L.circleMarker(e.latlng,{radius:9,color:'#c43350',fillOpacity:1}).addTo(map)});
-        }
+        open=true;box.hidden=false;end=start+4000;
       }
-      const left=Math.ceil((end-now)/1000);const gone=Math.min(5000,now-start);fill.style.width=(2000+gone)/70+'%';fill.style.background=gone<3000?'#facc15':'#e50914';secs.textContent='0:0'+Math.max(0,left);
+      const left=Math.ceil((end-now)/1000);const gone=Math.min(4000,now-start);fill.style.width=(1000+gone)/50+'%';fill.style.background=gone<2000?'#facc15':'#e50914';secs.textContent='0:0'+Math.max(0,left);
       clock.textContent=`${q.cat} · ${q.n+1} de 15${left<=2?' · vale la mitad':''}`;
-      if(left<=0)send(q.map&&pin?{lat:pin.getLatLng().wrap().lat,lng:pin.getLatLng().wrap().lng}:{});
+      if(left<=0)send(q.map&&pin?pin:{});
     };
     clearInterval(timer);timer=setInterval(tick,100);tick();
   }catch(e){fail(e)}
 }
 const far=x=>x.dist===null?'sin chincheta':x.dist===0?'acierto pleno':`a ${x.dist} km`;
 async function pins(){
-  const data=await call('pins');
-  const box=el('div');box.id='pinmap';
-  $('pins').replaceChildren(el('h3','Las chinchetas de hoy'),el('p',data.p),box,...data.pins.map((x,i)=>el('p',`${i+1}. ${x.name}: ${far(x)}`)));
-  const map=L.map(box,{worldCopyJump:true}).setView([20,0],1);
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap, © CARTO'}).addTo(map);
-  data.target.forEach(t=>L.circleMarker(t,{radius:7,color:'#16a34a',fillOpacity:1}).addTo(map));
-  data.pins.filter(x=>x.lat!==null).forEach(x=>L.circleMarker([x.lat,x.lng],{radius:7,color:'#e50914',fillOpacity:1}).addTo(map).bindTooltip(el('span',x.name),{permanent:true,direction:'top'}));
+  const data=await call('pins'),svg=await worldMap(data.region);
+  data.pins.filter(x=>x.lat!==null).forEach(x=>svg.pin(x.lat,x.lng,x.me?'#2f55e8':'#d42c36',x.name));
+  svg.star(...data.star);
+  $('pins').replaceChildren(el('h3','Los pines de todos'),el('p',data.p+' ⭐'),svg,...data.pins.map((x,i)=>el('p',`${i+1}. ${x.name}: ${far(x)}`)));
 }
 function chart(p,rows){
   if((p!=='week'&&p!=='month')||!rows.length)return $('chart').replaceChildren();
