@@ -1,3 +1,4 @@
+import PAGE from './index.html';
 const CATS=['Historia','Geografía','Ciencia','Tecnología y negocios','Cultura pop','Deportes','¿Quién es?','Series y películas','Arte y literatura'];
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Madrid'}).format(new Date());
 const json=(o,s=200)=>Response.json(o,{status:s});
@@ -138,5 +139,7 @@ async function api(req,env){
 }
 
 export default{
-  fetch:(req,env)=>api(req,env).catch(e=>{if(e.message==='sin preguntas')return json({error:'Hoy todavía no hay preguntas cargadas'},503);console.error(e);return json({error:'Error del servidor, prueba en un minuto'},500)})
+  fetch:(req,env)=>!new URL(req.url).pathname.startsWith('/api/')
+    ?new Response(PAGE,{headers:{'content-type':'text/html;charset=utf-8'}})
+    :api(req,env).catch(e=>{if(e.message==='sin preguntas')return json({error:'Hoy todavía no hay preguntas cargadas'},503);console.error(e);return json({error:'Error del servidor, prueba en un minuto'},500)})
 };
