@@ -7,8 +7,14 @@ const READ=1000,ANSWER=4000;
 
 async function generate(env,day){
   const row=await env.DB.prepare('SELECT q FROM days WHERE day=?').bind(day).first();
-  if(!row)throw new Error('sin preguntas');
-  return JSON.parse(row.q);
+  if(row)return JSON.parse(row.q);
+  if(!env.QREPO)throw new Error('sin preguntas');
+  const r=await fetch(`https://raw.githubusercontent.com/${env.QREPO}/main/preguntas/${day}.json`,{headers:UA});
+  if(!r.ok)throw new Error('sin preguntas');
+  let qs;try{qs=await r.json()}catch{throw new Error('sin preguntas')}
+  if(!Array.isArray(qs)||qs.length!==15)throw new Error('sin preguntas');
+  await env.DB.prepare('INSERT OR IGNORE INTO days(day,q) VALUES(?,?)').bind(day,JSON.stringify(qs)).run();
+  return qs;
 }
 
 const UA={'user-agent':'MuditosQuiz/1.0'};
