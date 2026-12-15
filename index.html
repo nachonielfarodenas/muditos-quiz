@@ -156,7 +156,7 @@ const CATS=['Historia','Geografía','Ciencia','Tecnología y negocios','Cultura 
 const TONES=[['#c98a3a','#5a3210'],['#1fa59a','#0b3f46'],['#8a5cf6','#2e1665'],['#2f80ed','#0d2a5c'],['#ff4fa3','#6a0f3f'],['#34c46a','#0e4424'],['#ff8a3d','#6b2a06'],['#e50914','#4a0408'],['#d4b13a','#3d2f6b'],['#22c3e6','#0b3d5c']];
 function lobby(){
   const hero=el('div'),play=go('Elige tu categoría ×2 abajo',next),pills=el('div');hero.className='hero';pills.className='pills';
-  const ready=()=>{play.disabled=cat===null;play.textContent=cat===null?'Elige tu categoría ×2 abajo':'▶ Jugar'+(cat>=0?' · ×2 en '+CATS[cat]:' sin ×2')};
+  const ready=()=>{play.hidden=cat===null;play.textContent='▶ Jugar'+(cat>=0?' · ×2 en '+CATS[cat]:' sin ×2')};
   pills.append(...['15 preguntas','5 segundos','1 mapa','Si sales, pierdes'].map(t=>el('span',t)));
   hero.append(el('span','QUIZ DIARIO'),el('b','Muditos Quiz'),el('p','Hoy es un buen día para que Chimo aprenda algo nuevo'),pills,play);
   hero.firstChild.className='tag';
