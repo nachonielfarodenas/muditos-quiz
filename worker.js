@@ -83,6 +83,11 @@ async function api(req,env){
   const u=await env.DB.prepare('SELECT name FROM users WHERE token=?').bind(req.headers.get('authorization')||'').first();
   if(!u)return json({error:'Entra otra vez'},401);
   const day=today(),db=env.DB;
+  // Cara del muñeco que cruza al fallar: está en la base de datos (privada), no en el repositorio público
+  if(url.pathname==='/api/face'){
+    try{const f=await db.prepare("SELECT data FROM assets WHERE name='cara'").first();return json({img:f?.data||null})}
+    catch{return json({img:null})}
+  }
 
   if(url.pathname==='/api/rank'||url.pathname==='/api/pins'){
     const mine=await db.prepare('SELECT n FROM plays WHERE name=? AND day=?').bind(u.name,day).first();

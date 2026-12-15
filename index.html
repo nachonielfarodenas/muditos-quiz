@@ -67,6 +67,10 @@ body:has(.hero) h1{display:none}
 .row button span{position:relative;display:block;font:400 23px/.95 "Bebas Neue",Impact,sans-serif;letter-spacing:.02em;text-shadow:0 2px 10px #000}
 .row button em{position:absolute;top:7px;left:8px;font:400 22px/1 "Bebas Neue",Impact,sans-serif;font-style:normal;color:#e50914;text-shadow:0 1px 4px #000}
 .row button.none{background:#4a4a52}.row button.none span{color:#ddd}
+.walker{position:fixed;left:0;bottom:max(4px,env(safe-area-inset-bottom));width:120px;z-index:60;pointer-events:none;filter:drop-shadow(0 10px 14px #000a)}
+.wk-head{position:relative;display:block;width:84px;margin:0 auto -14px;z-index:2;transform-origin:50% 80%}
+.wk-body{display:block;width:120px;height:170px;overflow:visible}
+.wk-arm{transform-origin:30px 18px}.wk-a2{transform-origin:90px 18px}.wk-leg{transform-origin:60px 86px}
 </style></head><body>
 <h1>Muditos Quiz</h1><main id="m"></main><div id="pins"></div><nav id="nav"></nav><div id="chart"></div><table id="rank"></table><div id="review"></div>
 <script>
@@ -154,7 +158,37 @@ const POSTERS=[
 const NONE_POSTER=`<rect width="124" height="184" fill="#4a4a52"/><circle cx="62" cy="70" r="28" fill="none" stroke="#9a9aa4" stroke-width="5"/><path d="M42 50l40 40" stroke="#9a9aa4" stroke-width="5"/>`;
 const CATS=['Historia','Geografía','Ciencia','Tecnología y negocios','Cultura pop','Deportes','¿Quién es?','Series y películas','Arte y literatura','Logos'];
 const TONES=[['#c98a3a','#5a3210'],['#1fa59a','#0b3f46'],['#8a5cf6','#2e1665'],['#2f80ed','#0d2a5c'],['#ff4fa3','#6a0f3f'],['#34c46a','#0e4424'],['#ff8a3d','#6b2a06'],['#e50914','#4a0408'],['#d4b13a','#3d2f6b'],['#22c3e6','#0b3d5c']];
+let FACE;
+const loadFace=()=>{if(FACE===undefined){FACE=null;call('face').then(r=>FACE=r.img).catch(()=>{})}};
+// Muñeco que entra andando por la izquierda, se para a mirarte y sale por la derecha (3 s)
+function walker(){
+  if(!FACE)return false;
+  const w=document.createElement('div');w.className='walker';w.setAttribute('aria-hidden','true');
+  w.innerHTML=`<img class="wk-head" src="${FACE}" alt=""><svg viewBox="0 0 120 170" class="wk-body">
+   <g class="wk-arm wk-a1"><path d="M30 18 L18 70" stroke="#e8eef2" stroke-width="15" stroke-linecap="round"/><circle cx="18" cy="74" r="7" fill="#e7b9a0"/></g>
+   <g class="wk-leg wk-l1"><path d="M48 86 L44 150" stroke="#2b3a55" stroke-width="18" stroke-linecap="round"/><path d="M32 158 h24" stroke="#1b1b1b" stroke-width="10" stroke-linecap="round"/></g>
+   <g class="wk-leg wk-l2"><path d="M72 86 L76 150" stroke="#2b3a55" stroke-width="18" stroke-linecap="round"/><path d="M68 158 h24" stroke="#1b1b1b" stroke-width="10" stroke-linecap="round"/></g>
+   <path d="M30 14 Q60 2 90 14 L84 92 H36 Z" fill="#e8eef2"/><path d="M48 8 L60 26 L72 8" fill="none" stroke="#b9c6cf" stroke-width="3"/>
+   <path d="M60 26 V90" stroke="#c9d3da" stroke-width="2"/>
+   <g class="wk-arm wk-a2"><path d="M90 18 L102 70" stroke="#e8eef2" stroke-width="15" stroke-linecap="round"/><circle cx="102" cy="74" r="7" fill="#e7b9a0"/></g>
+  </svg>`;
+  document.body.append(w);
+  const vw=innerWidth,mid=vw/2-60;
+  w.animate([{transform:'translateX(-150px)'},{transform:`translateX(${mid}px)`,offset:.35},{transform:`translateX(${mid}px)`,offset:.65},{transform:`translateX(${vw+30}px)`}],{duration:3000,easing:'linear',fill:'forwards'});
+  const step=[{transform:'rotate(22deg)'},{transform:'rotate(-22deg)'}],o={duration:260,iterations:Infinity,direction:'alternate',easing:'ease-in-out'};
+  const moves=[...w.querySelectorAll('.wk-l1,.wk-a2')].map(e=>e.animate(step,o)).concat([...w.querySelectorAll('.wk-l2,.wk-a1')].map(e=>e.animate([...step].reverse(),o)));
+  const bob=w.animate([{translate:'0 0'},{translate:'0 -5px'}],{duration:260,iterations:Infinity,direction:'alternate'});
+  setTimeout(()=>{
+    moves.forEach(a=>a.pause());bob.pause();
+    // Se gira hacia ti y acerca la cara
+    w.querySelector('.wk-head').animate([{transform:'none'},{transform:'translateY(-24px) scale(1.75) rotate(-6deg)',offset:.3},{transform:'translateY(-24px) scale(1.75) rotate(5deg)',offset:.6},{transform:'translateY(-24px) scale(1.75) rotate(-3deg)',offset:.8},{transform:'none'}],{duration:900,easing:'ease-in-out'});
+  },1050);
+  setTimeout(()=>{moves.forEach(a=>a.play());bob.play()},1950);
+  setTimeout(()=>w.remove(),3050);
+  return true;
+}
 function lobby(){
+  loadFace();
   const hero=el('div'),play=go('Elige tu categoría ×2 abajo',next),pills=el('div');hero.className='hero';pills.className='pills';
   const ready=()=>{play.hidden=cat===null;play.textContent='▶ Jugar'+(cat>=0?' · ×2 en '+CATS[cat]:' sin ×2')};
   pills.append(...['15 preguntas','5 segundos','1 mapa','Si sales, pierdes'].map(t=>el('span',t)));
@@ -228,7 +262,9 @@ async function next(){
           btns[r.c]?.classList.add('right');
           if(chosen&&chosen!==btns[r.c])chosen.classList.add('wrong');
         }else if(r.at&&mapSvg)mapSvg.star(...r.at);
-        setTimeout(()=>{if(playing)next()},good?1400:2200);
+        // Al fallar cruza el muñeco: 3 segundos más antes de la siguiente
+        const walk=!good&&walker();
+        setTimeout(()=>{if(playing)next()},good?1400:walk?3300:2200);
       }catch(e){fail(e)}
     };
     if(q.map){
