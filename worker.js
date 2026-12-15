@@ -1,9 +1,9 @@
 import PAGE from './index.html';
-const CATS=['Historia','Geografía','Ciencia','Tecnología y negocios','Cultura pop','Deportes','¿Quién es?','Series y películas','Arte y literatura'];
+const CATS=['Historia','Geografía','Ciencia','Tecnología y negocios','Cultura pop','Deportes','¿Quién es?','Series y películas','Arte y literatura','Logos'];
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Madrid'}).format(new Date());
 const json=(o,s=200)=>Response.json(o,{status:s});
 const hex=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,'0')).join('');
-const READ=1000,ANSWER=4000;
+const READ=1000,ANSWER=5000,FULL=3000; // 1 s para leer, 3 s a 100 puntos y 2 s a 50
 
 async function generate(env,day){
   const row=await env.DB.prepare('SELECT q FROM days WHERE day=?').bind(day).first();
@@ -17,19 +17,33 @@ async function generate(env,day){
   return qs;
 }
 
-const UA={'user-agent':'MuditosQuiz/1.0'};
-const imageUrl=q=>q.src?q.src:q.img==='flag'?`https://flagcdn.com/w320/${q.code}.png`:`https://cdn.jsdelivr.net/gh/djaiss/mapsicon@master/all/${q.code}/512.png`;
-// La imagen viaja incrustada para que su dirección no revele el país
+const UA={'user-agent':'MuditosQuiz/1.0 (juego privado entre amigos)'};
+const wikiThumb=async(lang,title)=>{
+  const r=await fetch(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/`+encodeURIComponent(title.replaceAll(' ','_')),{headers:UA});
+  return r.ok?(await r.json()).thumbnail?.source:null;
+};
+const sources=q=>[
+  q.src,
+  q.img==='flag'&&`https://flagcdn.com/w320/${q.code}.png`,
+  q.file&&`https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(q.file.replaceAll(' ','_'))}?width=480`,
+  // Los logos se buscan antes en la Wikipedia inglesa, donde la imagen principal suele ser el logo
+  q.wiki&&(()=>wikiThumb(q.img==='logo'?'en':'es',q.wiki)),
+  q.wiki&&(()=>wikiThumb(q.img==='logo'?'es':'en',q.wiki))
+].filter(Boolean);
+// La imagen viaja incrustada para que su dirección no revele la respuesta.
+// Si una fuente falla se prueba la siguiente; si fallan todas, la pregunta sale sin imagen.
 async function image(q){
-  if(q.wiki&&!q.src){
-    const r=await fetch('https://es.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(q.wiki.replaceAll(' ','_')),{headers:UA});
-    q={...q,src:r.ok?(await r.json()).thumbnail?.source:null};
-    if(!q.src)return null; // sin foto: la pregunta se muestra igualmente
+  for(let src of sources(q)){
+    try{
+      if(typeof src==='function')src=await src();
+      if(!src)continue;
+      const res=await fetch(src,{headers:UA});
+      if(!res.ok)continue;
+      let bin='';for(const b of new Uint8Array(await res.arrayBuffer()))bin+=String.fromCharCode(b);
+      return `data:${res.headers.get('content-type')||'image/png'};base64,`+btoa(bin);
+    }catch{}
   }
-  const res=await fetch(imageUrl(q),{headers:UA});
-  if(!res.ok)throw new Error('imagen');
-  let bin='';for(const b of new Uint8Array(await res.arrayBuffer()))bin+=String.fromCharCode(b);
-  return `data:${res.headers.get('content-type')||'image/png'};base64,`+btoa(bin);
+  return null;
 }
 
 const BOXES={europa:[-25,34,45,72],sudamerica:[-90,-57,-30,15],norteamerica:[-170,5,-50,75],africa:[-22,-37,60,45],oceania:[110,-50,180,0],asia:[25,-12,150,60]};
@@ -144,7 +158,7 @@ async function api(req,env){
     const img=qs[s.n].img?await image(qs[s.n]):null;
     await db.prepare('UPDATE plays SET shown=? WHERE name=? AND day=? AND n=? AND shown IS NULL').bind(Date.now(),u.name,day,s.n).run();
     const q=qs[s.n];
-    return json({n:s.n,day,cat:q.cat,p:q.p,img,o:q.o,map:q.t==='map',region:q.t==='map'?region(q):undefined,secs:ANSWER/1000});
+    return json({n:s.n,day,cat:q.cat,p:q.p,img,logo:q.img==='logo'?(q.blur||9):undefined,o:q.o,map:q.t==='map',region:q.t==='map'?region(q):undefined,secs:ANSWER/1000});
   }
 
   if(url.pathname==='/api/answer'){
@@ -160,14 +174,15 @@ async function api(req,env){
         diag=6371*Math.hypot((E-W)*R*Math.cos((S+N)*R/2),(N-S)*R);
       pts=Math.round(100*Math.max(0,1-dist/(0.35*diag)));
     }else if(!late&&q.t!=='map'&&b.k===q.c)pts=100;
-    if(ms>2300)pts=Math.round(pts/2); // últimos 2 segundos (con margen de red)
+    if(ms>FULL+300)pts=Math.round(pts/2); // últimos 2 segundos (con margen de red)
     if(q.cat===s.bonus)pts=pts>0?pts*2:-50;
     const r=await db.prepare('UPDATE plays SET n=n+1,shown=NULL,score=score+?,ms=ms+? WHERE name=? AND day=? AND n=? AND shown IS NOT NULL').bind(pts,Math.max(0,Math.min(ms,ANSWER)),u.name,day,s.n).run();
     if(!r.meta.changes)return json({error:'Ya respondida'},409);
     const log=JSON.parse(s.answers||'{}');log[s.n]={k:late?null:b.k??null,pts};
     await db.prepare('UPDATE plays SET answers=? WHERE name=? AND day=?').bind(JSON.stringify(log),u.name,day).run();
     if(away!==null)await db.prepare('UPDATE plays SET lat=?,lng=?,dist=? WHERE name=? AND day=?').bind(b.lat,b.lng,away,u.name,day).run();
-    return json({pts});
+    // Ya respondida: se puede enseñar la solución
+    return json(q.t==='map'?{pts,at:q.star||q.pts[Math.floor(q.pts.length/2)],away}:{pts,c:q.c});
   }
   return json({error:'No existe'},404);
 }

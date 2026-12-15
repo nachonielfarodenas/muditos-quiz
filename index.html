@@ -3,7 +3,7 @@
 <style>
 :root,:root[data-theme]{color-scheme:dark}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
-body{margin:0 auto;max-width:32rem;padding:max(16px,env(safe-area-inset-top)) 16px 32px;background:#141414;color:#fff;font:16px/1.4 system-ui,sans-serif}
+body{margin:0 auto;max-width:32rem;padding:max(16px,env(safe-area-inset-top)) 16px 32px;background:#1c1c22;color:#fff;font:16px/1.4 system-ui,sans-serif}
 h1{font:400 40px "Bebas Neue",Impact,sans-serif;color:#e50914;letter-spacing:.04em;margin:0 0 12px}h2{font-size:22px;line-height:1.25}h3{font-size:17px;margin:24px 0 8px}p{color:#b3b3b3}
 input,button{width:100%;margin-top:10px;padding:13px;border:0;border-radius:4px;background:#2f2f2f;color:#fff;font:inherit;cursor:pointer}
 button:active{transform:scale(.97)}button:focus-visible,input:focus-visible{outline:3px solid #fff}
@@ -21,8 +21,8 @@ button:active{transform:scale(.97)}button:focus-visible,input:focus-visible{outl
 #map{height:55vh;border-radius:8px}
 nav{display:flex;gap:8px;margin-top:28px}nav button{border-radius:99px;padding:7px 4px;font-size:13px;background:transparent;border:1px solid #666}nav button[aria-pressed=true]{background:#fff;color:#000}
 table{width:100%;border-collapse:collapse}td{padding:10px 6px;border-bottom:1px solid #2f2f2f}
-td:first-child{font:400 56px/1 "Bebas Neue",Impact,sans-serif;color:#141414;-webkit-text-stroke:2px #888;width:56px}td:nth-child(n+3){text-align:right}td:last-child{color:#888}
-html{min-height:100%;background:#141414}
+td:first-child{font:400 56px/1 "Bebas Neue",Impact,sans-serif;color:#1c1c22;-webkit-text-stroke:2px #888;width:56px}td:nth-child(n+3){text-align:right}td:last-child{color:#888}
+html{min-height:100%;background:radial-gradient(120% 60% at 50% 0,#3a2328,#1c1c22 60%) fixed #1c1c22}
 body{background:transparent;transition:background-color .25s}
 html.ok{background:linear-gradient(#1f9d4c,#07301a 70%) fixed}
 html.ko{background:linear-gradient(#e50914,#3d0306 70%) fixed}
@@ -35,10 +35,31 @@ html.ko{background:linear-gradient(#e50914,#3d0306 70%) fixed}
 .row button{margin:0;border:0;color:#fff;text-align:left;justify-content:flex-start}.row button[aria-pressed=true]{box-shadow:inset 0 0 0 3px #fff}.row button[aria-pressed=true]::after{content:'×2';position:absolute;top:6px;right:8px;font-weight:800}
 body:has(.hero) h1{display:none}
 #m>img{display:block;margin:0 auto 14px;max-width:70%;height:200px;object-fit:contain;background:#fff;padding:10px;border-radius:8px}
+.logobox{width:70%;height:200px;margin:0 auto 14px;background:#fff;border-radius:8px;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.logobox img{max-width:82%;max-height:78%;filter:blur(var(--b))}
+.app.right i{background:#1f9d4c!important;box-shadow:inset 0 0 0 3px #fff}.app.wrong i{background:#b4141c!important;opacity:.9}.app.right i::after{content:'  ✓'}
 #pinmap{height:300px;border-radius:8px}.leaflet-tooltip{color:#000}
 .row button.none{background:#555}.row button.none[aria-pressed=true]::after{content:none}
 .card{margin-top:10px;padding:12px;border-radius:8px;background:#1f1f1f;border-left:4px solid #e50914}.card.good{border-color:#22c55e}.card b,.card small{display:block}.card small{color:#888}.card p{margin:6px 0 0;font-size:14px}
 .geo{display:block;width:100%;max-height:50vh;background:#9ecbf7;border-radius:8px;touch-action:manipulation;cursor:crosshair}
+/* Portada estilo Netflix */
+.hero{position:relative;overflow:hidden;min-height:300px;padding:22px 20px 20px;border:0;border-radius:14px;box-shadow:0 18px 40px #0008;
+ background:linear-gradient(180deg,#0000 30%,#120a0ccc 75%,#120a0c),radial-gradient(90% 80% at 85% 10%,#ff4a55,#b20710 35%,#4a0a12 70%,#1c1c22)}
+.hero::before{content:'M';position:absolute;right:-18px;top:-40px;font:400 260px/1 "Bebas Neue",Impact,sans-serif;color:#ffffff14;pointer-events:none}
+.tag{display:inline-flex;gap:6px;align-items:center;font:700 12px/1 system-ui;letter-spacing:.18em;color:#fff;opacity:.9}.tag::before{content:'M';font:400 22px/1 "Bebas Neue",Impact,sans-serif;color:#e50914;letter-spacing:0}
+.hero b{display:block;margin-top:auto;text-shadow:0 4px 20px #0009}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}.pills span{padding:4px 10px;border-radius:99px;background:#ffffff26;font-size:12.5px;font-weight:600;backdrop-filter:blur(6px)}
+.hero .go{border-radius:6px;font-size:17px}.hero .go:disabled{background:#ffffff40;color:#fff;cursor:default}
+.rowhead{display:flex;justify-content:space-between;align-items:baseline;margin:26px 0 2px}.rowhead h3{margin:0;font-size:19px}.rowhead small{color:#aaa}
+.row{gap:10px;padding:12px 4px 14px;margin:0 -16px;padding-left:16px;scroll-snap-type:x mandatory;scrollbar-width:none}.row::-webkit-scrollbar{display:none}
+.row button{flex:0 0 124px;height:184px;scroll-snap-align:start;border-radius:10px;padding:10px;font-size:15px;line-height:1.15;align-items:flex-end;text-shadow:0 2px 8px #000a;
+ background:linear-gradient(180deg,#0000 45%,#000b),linear-gradient(150deg,var(--a),var(--z));box-shadow:0 8px 18px #0007;transition:transform .15s,box-shadow .15s}
+.row svg{top:34px;width:64px;height:64px;margin-left:-32px;stroke-width:1.5;filter:drop-shadow(0 3px 6px #0006)}
+.row button[aria-pressed=true]{transform:scale(1.06);box-shadow:0 0 0 3px #fff,0 12px 26px #000a}
+.row button[aria-pressed=true]::after{content:'×2';top:8px;right:8px;padding:3px 7px;border-radius:5px;background:#e50914;font-size:13px;text-shadow:none}
+.row button.none{background:linear-gradient(180deg,#0000 45%,#000b),linear-gradient(150deg,#6b6b73,#3a3a40)}
+.row button.none[aria-pressed=true]::after{content:'OFF';background:#555}
+.lead{margin:2px 0 0;font-size:14px}
 </style></head><body>
 <h1>Muditos Quiz</h1><main id="m"></main><div id="pins"></div><nav id="nav"></nav><div id="chart"></div><table id="rank"></table><div id="review"></div>
 <script>
@@ -73,7 +94,8 @@ const ICONS=[
  'M12 3a9 9 0 100 18 9 9 0 000-18M12 8l4 3-1.5 4.500h-5L8 11zM12 8V3M16 11l5-1M14.500 15.500l3 4M9.500 15.500l-3 4M8 11l-5-1',
  'M12 3a5 5 0 100 10 5 5 0 000-10M4 21c0-4 3.500-6 8-6s8 2 8 6',
  'M3 9h18v11H3zM3 9l1-4 17 1v3M9 5l-2 4M15 6l-2 3',
- 'M12 3a9 9 0 100 18q2 0 1.500-2t1.500-3h3q3 0 3-4c0-5-4-9-9-9M7.500 11h.01M10 7h.01M15 7.500h.01'];
+ 'M12 3a9 9 0 100 18q2 0 1.500-2t1.500-3h3q3 0 3-4c0-5-4-9-9-9M7.500 11h.01M10 7h.01M15 7.500h.01',
+ 'M3 12l9-9h8v8l-9 9zM16 6.500a1 1 0 100 2 1 1 0 000-2'];
 let cat=null;
 async function home(){
   if(!token)return login();
@@ -99,16 +121,25 @@ function review(items){
     return card;
   }));
 }
+const CATS=['Historia','Geografía','Ciencia','Tecnología y negocios','Cultura pop','Deportes','¿Quién es?','Series y películas','Arte y literatura','Logos'];
+const TONES=[['#c98a3a','#5a3210'],['#1fa59a','#0b3f46'],['#8a5cf6','#2e1665'],['#2f80ed','#0d2a5c'],['#ff4fa3','#6a0f3f'],['#34c46a','#0e4424'],['#ff8a3d','#6b2a06'],['#e50914','#4a0408'],['#d4b13a','#3d2f6b'],['#22c3e6','#0b3d5c']];
 function lobby(){
-  const hero=el('div');hero.className='hero';
-  hero.append(el('b','Muditos Quiz'),el('p','Hoy es un buen día para que Chimo aprenda algo nuevo'),el('p','15 preguntas · 4 segundos · si sales, las que falten se dan por falladas. El ranking se abre al terminar.'),go('▶ Jugar',next));
+  const hero=el('div'),play=go('Elige tu categoría ×2 abajo',next),pills=el('div');hero.className='hero';pills.className='pills';
+  const ready=()=>{play.disabled=cat===null;play.textContent=cat===null?'Elige tu categoría ×2 abajo':'▶ Jugar'+(cat>=0?' · ×2 en '+CATS[cat]:' sin ×2')};
+  pills.append(...['15 preguntas','5 segundos','1 mapa','Si sales, pierdes'].map(t=>el('span',t)));
+  hero.append(el('span','QUIZ DIARIO'),el('b','Muditos Quiz'),el('p','Hoy es un buen día para que Chimo aprenda algo nuevo'),pills,play);
+  hero.firstChild.className='tag';
   const row=el('div');row.className='row';
-  row.append(...['Historia','Geografía','Ciencia','Tecnología y negocios','Cultura pop','Deportes','¿Quién es?','Series y películas','Arte y literatura'].map((c,i)=>{const s=el('button',c,()=>{cat=i;[...row.children].forEach(b=>b.setAttribute('aria-pressed',b===s))});s.setAttribute('aria-pressed',cat===i);s.style.setProperty('--h',i*36);s.insertAdjacentHTML('afterbegin',`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[i]}"/></svg>`);return s}));
-  const none=el('button','No jugar',()=>{cat=-1;[...row.children].forEach(b=>b.setAttribute('aria-pressed',b===none))});
+  const pick=(b,i)=>{cat=i;[...row.children].forEach(x=>x.setAttribute('aria-pressed',x===b));ready()};
+  row.append(...CATS.map((c,i)=>{const s=el('button',c,()=>pick(s,i));s.setAttribute('aria-pressed',cat===i);s.style.setProperty('--a',TONES[i][0]);s.style.setProperty('--z',TONES[i][1]);s.insertAdjacentHTML('afterbegin',`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[i]}"/></svg>`);return s}));
+  const none=el('button','No jugar',()=>pick(none,-1));
   none.className='none';none.setAttribute('aria-pressed',cat===-1);
   none.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 100 18 9 9 0 000-18M5.600 5.600l12.800 12.800"/></svg>');
   row.prepend(none);
-  show(hero,el('h3','Elige tu categoría ×2'),el('p','Acertar vale doble. Cada fallo en ella resta 50.'),row);
+  const head=el('div');head.className='rowhead';head.append(el('h3','Elige tu categoría ×2'),el('small','desliza →'));
+  ready();
+  const lead=el('p','Acertar en ella vale el doble. Cada fallo en ella resta 50.');lead.className='lead';
+  show(hero,head,lead,row);
 }
 const REG={europa:[-25,34,45,72],sudamerica:[-90,-57,-30,15],norteamerica:[-170,5,-50,75],africa:[-22,-37,60,45],oceania:[110,-50,180,0],asia:[25,-12,150,60],mundo:[-180,-60,180,85]};
 const sid=crypto.randomUUID();let playing=false,land;
@@ -150,7 +181,7 @@ async function next(){
     const q=await call('next?sid='+sid+(cat===null?'':'&c='+cat));
     if(q.done){playing=false;return home()}
     playing=true;
-    const clock=el('p'),verdict=el('h2'),box=el('div');let sent=false,open=false,pin,chosen,end;
+    const clock=el('p'),verdict=el('h2'),box=el('div');let sent=false,open=false,pin,chosen,end,mapSvg;
     verdict.setAttribute('aria-live','assertive');box.hidden=true;
     const send=async a=>{
       if(sent)return;sent=true;clearInterval(timer);
@@ -158,14 +189,19 @@ async function next(){
       try{
         const r=await call('answer',{n:q.n,day:q.day,...a});
         const none=a.k===undefined&&a.lat===undefined;
-        verdict.textContent=none?`Tiempo agotado · ${r.pts}`:q.map?`${r.pts}% de cercanía · ${r.pts} puntos`:r.pts>0?`✅ Verdadera · +${r.pts}`:`❌ Falsa · ${r.pts}`;
-        document.documentElement.className=r.pts>=(q.map?50:1)?'ok':'ko';
-        if(chosen)chosen.querySelector('i').style.background=r.pts>0?'#28b446':'#ff3b30';
-        setTimeout(()=>{if(playing)next()},1400);
+        const good=r.pts>=(q.map?50:1);
+        verdict.textContent=q.map?(none?`Sin chincheta · ${r.pts} puntos`:`${r.away===0?'¡En el sitio!':'A '+r.away+' km'} · ${r.pts} puntos`):none?`⏱ Tiempo agotado · ${r.pts}`:good?`✅ Verdadera · +${r.pts}`:`❌ Falsa · ${r.pts}`;
+        document.documentElement.className=good?'ok':'ko';
+        if(!q.map){
+          const btns=[...box.children];
+          btns[r.c]?.classList.add('right');
+          if(chosen&&chosen!==btns[r.c])chosen.classList.add('wrong');
+        }else if(r.at&&mapSvg)mapSvg.star(...r.at);
+        setTimeout(()=>{if(playing)next()},good?1400:2200);
       }catch(e){fail(e)}
     };
     if(q.map){
-      const svg=await worldMap(q.region);let mine;
+      const svg=mapSvg=await worldMap(q.region);let mine;
       svg.onclick=e=>{pin=svg.where(e);mine?.remove();mine=svg.pin(pin.lat,pin.lng,'#2f55e8')};
       box.append(svg,go('Confirmar chincheta',()=>{if(pin)send(pin)}));
     }else{
@@ -175,15 +211,18 @@ async function next(){
     const bar=el('div'),fill=el('i');bar.className='bar';bar.append(fill);
     const time=el('div'),secs=el('span','0:01');time.className='time';time.append(bar,secs);
     const pic=el('img');pic.hidden=!q.img;if(q.img){pic.src=q.img;pic.alt='Imagen de la pregunta'}
-    show(clock,time,el('h2',q.p),pic,verdict,box);
+    let shown=pic;
+    if(q.logo&&q.img){shown=el('div');shown.className='logobox';shown.style.setProperty('--b',q.logo+'px');pic.alt='Logo difuminado';shown.append(pic)}
+    const nologo=q.logo&&!q.img?el('p','No se ha podido cargar el logo: elige la que creas.'):'';
+    show(clock,time,el('h2',q.p),shown,nologo,verdict,box);
     const start=Date.now()+1000;
     const tick=()=>{
       const now=Date.now();
-      if(now<start){const read=1000-(start-now);fill.style.width=read/50+'%';fill.style.background='#22c55e';secs.textContent='0:0'+Math.ceil((start-now)/1000);clock.textContent=`${q.cat} · ${q.n+1} de 15 · Lee la pregunta`;return}
+      if(now<start){const read=1000-(start-now);fill.style.width=read/60+'%';fill.style.background='#22c55e';secs.textContent='0:0'+Math.ceil((start-now)/1000);clock.textContent=`${q.cat} · ${q.n+1} de 15 · Lee la pregunta`;return}
       if(!open){
-        open=true;box.hidden=false;end=start+4000;
+        open=true;box.hidden=false;end=start+5000;
       }
-      const left=Math.ceil((end-now)/1000);const gone=Math.min(4000,now-start);fill.style.width=(1000+gone)/50+'%';fill.style.background=gone<2000?'#facc15':'#e50914';secs.textContent='0:0'+Math.max(0,left);
+      const left=Math.ceil((end-now)/1000);const gone=Math.min(5000,now-start);fill.style.width=(1000+gone)/60+'%';fill.style.background=gone<3000?'#facc15':'#e50914';secs.textContent='0:0'+Math.max(0,left);
       clock.textContent=`${q.cat} · ${q.n+1} de 15${left<=2?' · vale la mitad':''}`;
       if(left<=0)send(q.map&&pin?pin:{});
     };
