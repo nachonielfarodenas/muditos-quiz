@@ -71,8 +71,12 @@ body:has(.hero) h1{display:none}
 .wk-head{position:relative;display:block;width:84px;margin:0 auto -14px;z-index:2;transform-origin:50% 80%}
 .wk-body{display:block;width:120px;height:170px;overflow:visible}
 .wk-arm{transform-origin:30px 18px}.wk-a2{transform-origin:90px 18px}.wk-leg{transform-origin:60px 86px}
+.lgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.ltile{display:flex;flex-direction:column;gap:4px;padding:12px;border-radius:10px;min-height:92px;background:linear-gradient(180deg,#0000,#0009),linear-gradient(150deg,var(--a),var(--z));box-shadow:0 6px 14px #0006}
+.ltile small{font:400 19px/1 "Bebas Neue",Impact,sans-serif;letter-spacing:.03em;color:#fff;opacity:.9}
+.ltile b{font-size:16px;margin-top:auto;text-shadow:0 1px 6px #000;overflow-wrap:anywhere}.ltile span{font-size:12.5px;color:#ddd}
 </style></head><body>
-<h1>Muditos Quiz</h1><main id="m"></main><div id="pins"></div><nav id="nav"></nav><div id="chart"></div><table id="rank"></table><div id="review"></div>
+<h1>Muditos Quiz</h1><main id="m"></main><div id="pins"></div><nav id="nav"></nav><div id="chart"></div><table id="rank"></table><div id="leaders"></div><div id="review"></div>
 <script>
 const $=id=>document.getElementById(id);
 const el=(t,x='',p)=>{const e=document.createElement(t);e.textContent=x;if(p)e.onclick=p;return e};
@@ -110,7 +114,7 @@ const ICONS=[
 let cat=null;
 async function home(){
   if(!token)return login();
-  for(const x of ['nav','rank','pins','chart','review'])$(x).replaceChildren();
+  for(const x of ['nav','rank','leaders','pins','chart','review'])$(x).replaceChildren();
   show(el('p','Cargando…'));
   try{
     const r=await call('review');
@@ -315,6 +319,19 @@ async function rank(p){
   const rows=await call('rank?p='+p);
   $('rank').replaceChildren(...rows.map((r,i)=>{const tr=el('tr');tr.append(...[i+1,(r.champ?'🏆 ':'')+r.name,r.score,Math.round(r.ms/1000)+' s'].map(x=>el('td',x)));tr.children[1].style.color=r.color;return tr}));
   chart(p,rows);
+  leaders(p);
+}
+async function leaders(p){
+  if(p!=='month'&&p!=='year')return $('leaders').replaceChildren();
+  const list=await call('leaders?p='+p),grid=el('div');grid.className='lgrid';
+  grid.append(...list.map(x=>{
+    const i=CATS.indexOf(x.cat),t=el('div');t.className='ltile';
+    t.style.setProperty('--a',i>=0?TONES[i][0]:'#e50914');t.style.setProperty('--z',i>=0?TONES[i][1]:'#3a0a10');
+    const who=el('b',x.name?'👑 '+x.name:'—');if(x.name)who.style.color=x.color;
+    t.append(el('small',x.cat),who,el('span',x.name?x.pts+' pts':'Sin puntos'));
+    return t;
+  }));
+  $('leaders').replaceChildren(el('h3',`Líderes por categoría · ${p==='month'?'este mes':'este año'}`),grid);
 }
 function nav(){pins();$('nav').replaceChildren(...[['Hoy','day'],['Semana','week'],['Mes','month'],['Año','year']].map(([t,p])=>el('button',t,()=>rank(p))));mark('day')}
 function mark(p){[...$('nav').children].forEach((b,i)=>b.setAttribute('aria-pressed',['day','week','month','year'][i]===p))}

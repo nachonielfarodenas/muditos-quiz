@@ -89,7 +89,7 @@ async function api(req,env){
     catch{return json({img:null})}
   }
 
-  if(url.pathname==='/api/rank'||url.pathname==='/api/pins'){
+  if(url.pathname==='/api/rank'||url.pathname==='/api/pins'||url.pathname==='/api/leaders'){
     const mine=await db.prepare('SELECT n FROM plays WHERE name=? AND day=?').bind(u.name,day).first();
     if(!(mine?.n>=15))return json({error:'Termina las 15 de hoy para ver el ranking'},403);
     if(url.pathname==='/api/pins'){
@@ -100,11 +100,30 @@ async function api(req,env){
     // Campeón: el primero del mes anterior
     const end=day.slice(0,8)+'01',last=new Date(end+'T12:00Z');last.setUTCDate(0);
     const champ=await db.prepare('SELECT name FROM plays WHERE day>=? AND day<? GROUP BY name ORDER BY SUM(score) DESC,SUM(ms) LIMIT 1').bind(last.toISOString().slice(0,8)+'01',end).first();
+    const color=(r)=>r.name===champ?.name?'#ffd700':`hsl(${70+(r.id*137)%320} 75% 62%)`;
     const d=new Date(day+'T12:00Z'),p=url.searchParams.get('p');
     if(p==='week')d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);
     let from=d.toISOString().slice(0,10);
     if(p==='month')from=from.slice(0,8)+'01';
     if(p==='year')from=from.slice(0,5)+'01-01';
+    if(url.pathname==='/api/leaders'){
+      // Líder de cada categoría en el periodo: puntos sin el ×2 ni el −50 de la categoría elegida
+      const {results:pl}=await db.prepare('SELECT u.rowid id,p.name,p.day,p.bonus,p.answers FROM plays p JOIN users u ON u.name=p.name WHERE p.day>=? AND p.day<=?').bind(from,day).all();
+      const {results:ds}=await db.prepare('SELECT day,q FROM days WHERE day>=? AND day<=?').bind(from,day).all();
+      const qsOf=Object.fromEntries(ds.map(x=>[x.day,JSON.parse(x.q)])),tally={},ids={};
+      for(const r of pl){
+        const qd=qsOf[r.day];if(!qd)continue;
+        const log=JSON.parse(r.answers||'{}');ids[r.name]=r.id;
+        qd.forEach((q,i)=>{
+          const pts=log[i]?.pts??0,base=q.cat===r.bonus?(pts>0?pts/2:0):Math.max(0,pts);
+          const t=tally[q.cat]??={};t[r.name]=(t[r.name]||0)+base;
+        });
+      }
+      return json([...CATS,'Mapa'].map(c=>{
+        const best=Object.entries(tally[c]||{}).sort((x,y)=>y[1]-x[1])[0];
+        return best&&best[1]>0?{cat:c,name:best[0],pts:best[1],color:color({name:best[0],id:ids[best[0]]})}:{cat:c,name:null,pts:0};
+      }));
+    }
     const {results}=await db.prepare('SELECT u.rowid id,p.name,p.day,p.score,p.ms FROM plays p JOIN users u ON u.name=p.name WHERE p.day>=?').bind(from).all();
     const range=[];
     for(const x=new Date(from+'T12:00Z');x.toISOString().slice(0,10)<=day;x.setUTCDate(x.getUTCDate()+1))range.push(x.toISOString().slice(0,10));
@@ -112,7 +131,7 @@ async function api(req,env){
     for(const r of results){
       const o=people[r.name]??={name:r.name,score:0,ms:0,champ:r.name===champ?.name,days:{},
         // Color fijo por usuario; se evitan los tonos dorados, reservados al campeón
-        color:r.name===champ?.name?'#ffd700':`hsl(${70+(r.id*137)%320} 75% 62%)`};
+        color:color(r)};
       o.score+=r.score;o.ms+=r.ms;o.days[r.day]=r.score;
     }
     return json(Object.values(people).sort((a,b)=>b.score-a.score||a.ms-b.ms).map(({days,...o})=>{let t=0;return{...o,serie:range.map(k=>t+=days[k]||0)}}));
