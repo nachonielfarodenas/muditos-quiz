@@ -273,8 +273,9 @@ async function next(){
     };
     if(q.map){
       const svg=mapSvg=await worldMap(q.region);let mine;
-      svg.onclick=e=>{pin=svg.where(e);mine?.remove();mine=svg.pin(pin.lat,pin.lng,'#2f55e8')};
-      box.append(svg,go('Confirmar chincheta',()=>{if(pin)send(pin)}));
+      // Tocar el mapa pone la chincheta y responde al momento
+      svg.onclick=e=>{if(sent||pin)return;pin=svg.where(e);mine=svg.pin(pin.lat,pin.lng,'#2f55e8');send(pin)};
+      box.append(svg,el('p','Toca el mapa: la chincheta queda puesta al instante.'));
     }else{
       box.className='apps';
       box.append(...q.o.map((o,k)=>{const b=el('button','',()=>{chosen=b;send({k})});b.className='app';b.append(el('i',o));return b}));
