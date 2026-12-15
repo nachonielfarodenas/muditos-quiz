@@ -169,10 +169,9 @@ async function api(req,env){
     if(!late&&q.t==='map'&&Number.isFinite(b.lat)&&Number.isFinite(b.lng)){
       const dist=Math.max(0,Math.min(...q.pts.map(x=>km(x,[b.lat,b.lng])))-q.r);
       away=Math.round(dist);
-      // Proporcional al tamaño del mapa: 100 puntos en el sitio y 0 a más del 35 % de la diagonal de la región
-      const [W,S,E,N]=BOXES[region(q)]||[-180,-60,180,85],R=Math.PI/180,
-        diag=6371*Math.hypot((E-W)*R*Math.cos((S+N)*R/2),(N-S)*R);
-      pts=Math.round(100*Math.max(0,1-dist/(0.35*diag)));
+      // A menos de 200 km: 100 puntos. Después, 20 puntos menos por cada 100 km
+      // (200-299 km: 80, 300-399: 60, 400-499: 40, 500-599: 20, 600 o más: 0)
+      pts=dist<200?100:Math.max(0,100-20*(Math.floor((dist-200)/100)+1));
     }else if(!late&&q.t!=='map'&&b.k===q.c)pts=100;
     if(ms>FULL+300)pts=Math.round(pts/2); // últimos 2 segundos (con margen de red)
     if(q.cat===s.bonus)pts=pts>0?pts*2:-50;
