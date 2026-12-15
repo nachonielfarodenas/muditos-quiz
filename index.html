@@ -166,7 +166,7 @@ function lobby(){
   row.append(...CATS.map((c,i)=>{const s=poster(el('button','',()=>pick(s,i)),POSTERS[i],c);s.setAttribute('aria-pressed',cat===i);return s}));
   const none=poster(el('button','',()=>pick(none,-1)),NONE_POSTER,'No jugar');
   none.className='none';none.setAttribute('aria-pressed',cat===-1);
-  row.prepend(none);
+  row.append(none);
   const head=el('div');head.className='rowhead';head.append(el('h3','Elige tu categoría ×2'),el('small','desliza →'));
   ready();
   const lead=el('p','Acertar en ella vale el doble. Cada fallo en ella resta 50.');lead.className='lead';
