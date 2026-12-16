@@ -205,7 +205,7 @@ async function api(req,env){
     await db.prepare('UPDATE plays SET answers=? WHERE name=? AND day=?').bind(JSON.stringify(log),u.name,day).run();
     if(away!==null)await db.prepare('UPDATE plays SET lat=?,lng=?,dist=? WHERE name=? AND day=?').bind(b.lat,b.lng,away,u.name,day).run();
     // Ya respondida: se puede enseñar la solución
-    return json(q.t==='map'?{pts,at:q.star||q.pts[Math.floor(q.pts.length/2)],away}:{pts,c:q.c});
+    return json(q.t==='map'?{pts,at:q.star||q.pts[Math.floor(q.pts.length/2)],away,why:q.why}:{pts,c:q.c,why:q.why?.[q.c]});
   }
   return json({error:'No existe'},404);
 }

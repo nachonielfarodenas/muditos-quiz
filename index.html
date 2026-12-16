@@ -75,6 +75,10 @@ body:has(.hero) h1{display:none}
 .ltile{display:flex;flex-direction:column;gap:4px;padding:12px;border-radius:10px;min-height:92px;background:linear-gradient(180deg,#0000,#0009),linear-gradient(150deg,var(--a),var(--z));box-shadow:0 6px 14px #0006}
 .ltile small{font:400 19px/1 "Bebas Neue",Impact,sans-serif;letter-spacing:.03em;color:#fff;opacity:.9}
 .ltile b{font-size:16px;margin-top:auto;text-shadow:0 1px 6px #000;overflow-wrap:anywhere}.ltile span{font-size:12.5px;color:#ddd}
+.whybox{margin:14px 0 0 36%;padding:12px 14px;border-radius:10px;background:#fff;color:#141414;box-shadow:0 8px 20px #0008;animation:pop .3s ease-out both}
+.whybox b{display:block;font-size:14px;margin-bottom:4px;color:#1f9d4c}.whybox p{margin:0;font-size:14px;line-height:1.35;color:#222}
+@keyframes pop{from{transform:scale(.85);opacity:0}}
+.wk-a2{transform-box:view-box}
 </style></head><body>
 <h1>Muditos Quiz</h1><main id="m"></main><div id="pins"></div><nav id="nav"></nav><div id="chart"></div><table id="rank"></table><div id="leaders"></div><div id="review"></div>
 <script>
@@ -164,8 +168,9 @@ const CATS=['Historia','Geografía','Ciencia','Tecnología y negocios','Cultura 
 const TONES=[['#c98a3a','#5a3210'],['#1fa59a','#0b3f46'],['#8a5cf6','#2e1665'],['#2f80ed','#0d2a5c'],['#ff4fa3','#6a0f3f'],['#34c46a','#0e4424'],['#ff8a3d','#6b2a06'],['#e50914','#4a0408'],['#d4b13a','#3d2f6b'],['#22c3e6','#0b3d5c']];
 let FACE;
 const loadFace=()=>{if(FACE===undefined){FACE=null;call('face').then(r=>FACE=r.img).catch(()=>{})}};
-// Muñeco que entra andando por la izquierda, se para a mirarte y sale por la derecha (3 s)
-function walker(){
+// Muñeco que entra andando por la izquierda, señala la explicación, te mira y sale por la derecha
+const WALK_IN=1000,STOP=2400,WALK_OUT=1000,WALK=WALK_IN+STOP+WALK_OUT;
+function walker(target){
   if(!FACE)return false;
   const w=document.createElement('div');w.className='walker';w.setAttribute('aria-hidden','true');
   w.innerHTML=`<img class="wk-head" src="${FACE}" alt=""><svg viewBox="0 0 120 170" class="wk-body">
@@ -174,21 +179,35 @@ function walker(){
    <g class="wk-leg wk-l2"><path d="M72 86 L76 150" stroke="#2b3a55" stroke-width="18" stroke-linecap="round"/><path d="M68 158 h24" stroke="#1b1b1b" stroke-width="10" stroke-linecap="round"/></g>
    <path d="M30 14 Q60 2 90 14 L84 92 H36 Z" fill="#e8eef2"/><path d="M48 8 L60 26 L72 8" fill="none" stroke="#b9c6cf" stroke-width="3"/>
    <path d="M60 26 V90" stroke="#c9d3da" stroke-width="2"/>
-   <g class="wk-arm wk-a2"><path d="M90 18 L102 70" stroke="#e8eef2" stroke-width="15" stroke-linecap="round"/><circle cx="102" cy="74" r="7" fill="#e7b9a0"/></g>
+   <g class="wk-arm wk-a2"><path d="M90 18 L102 70" stroke="#e8eef2" stroke-width="15" stroke-linecap="round"/><circle cx="102" cy="74" r="7" fill="#e7b9a0"/><path class="wk-finger" d="M102 74 L108 84" stroke="#e7b9a0" stroke-width="5" stroke-linecap="round"/></g>
   </svg>`;
   document.body.append(w);
-  const vw=innerWidth,mid=vw/2-60;
-  w.animate([{transform:'translateX(-150px)'},{transform:`translateX(${mid}px)`,offset:.35},{transform:`translateX(${mid}px)`,offset:.65},{transform:`translateX(${vw+30}px)`}],{duration:3000,easing:'linear',fill:'forwards'});
+  const vw=innerWidth,body=w.querySelector('.wk-body');
+  // Se para a la izquierda del recuadro con la explicación (o en el centro si no hay)
+  const tr=target?.getBoundingClientRect();
+  const stopX=tr?Math.max(0,Math.min(vw-120,tr.left-128)):vw/2-60;
+  const o1=WALK_IN/WALK,o2=(WALK_IN+STOP)/WALK;
+  w.animate([{transform:'translateX(-150px)'},{transform:`translateX(${stopX}px)`,offset:o1},{transform:`translateX(${stopX}px)`,offset:o2},{transform:`translateX(${vw+30}px)`}],{duration:WALK,easing:'linear',fill:'forwards'});
   const step=[{transform:'rotate(22deg)'},{transform:'rotate(-22deg)'}],o={duration:260,iterations:Infinity,direction:'alternate',easing:'ease-in-out'};
   const moves=[...w.querySelectorAll('.wk-l1,.wk-a2')].map(e=>e.animate(step,o)).concat([...w.querySelectorAll('.wk-l2,.wk-a1')].map(e=>e.animate([...step].reverse(),o)));
   const bob=w.animate([{translate:'0 0'},{translate:'0 -5px'}],{duration:260,iterations:Infinity,direction:'alternate'});
   setTimeout(()=>{
     moves.forEach(a=>a.pause());bob.pause();
-    // Se gira hacia ti y acerca la cara
-    w.querySelector('.wk-head').animate([{transform:'none'},{transform:'translateY(-24px) scale(1.75) rotate(-6deg)',offset:.3},{transform:'translateY(-24px) scale(1.75) rotate(5deg)',offset:.6},{transform:'translateY(-24px) scale(1.75) rotate(-3deg)',offset:.8},{transform:'none'}],{duration:900,easing:'ease-in-out'});
-  },1050);
-  setTimeout(()=>{moves.forEach(a=>a.play());bob.play()},1950);
-  setTimeout(()=>w.remove(),3050);
+    let angle=-120;
+    if(tr){
+      // Ángulo del brazo derecho (hombro en 90,18 del dibujo) hacia el borde izquierdo del recuadro
+      const r=target.getBoundingClientRect(),b=body.getBoundingClientRect();
+      const sx=b.left+90,sy=b.top+18,tx=r.left+12,ty=r.top+r.height/2;
+      const want=Math.atan2(ty-sy,tx-sx)*180/Math.PI,rest=Math.atan2(52,12)*180/Math.PI;
+      angle=Math.max(-175,Math.min(40,want-rest));
+    }
+    const arm=w.querySelector('.wk-a2');
+    arm.animate([{transform:'rotate(0deg)'},{transform:`rotate(${angle}deg)`,offset:.15},{transform:`rotate(${angle+6}deg)`,offset:.35},{transform:`rotate(${angle}deg)`,offset:.55},{transform:`rotate(${angle+6}deg)`,offset:.75},{transform:`rotate(${angle}deg)`,offset:.9},{transform:'rotate(0deg)'}],{duration:STOP,easing:'ease-in-out',composite:'replace'});
+    // Mira al recuadro y luego se gira hacia ti acercando la cara
+    w.querySelector('.wk-head').animate([{transform:'none'},{transform:'translateX(10px) rotate(14deg)',offset:.2},{transform:'translateX(10px) rotate(14deg)',offset:.35},{transform:'translate(-14px,-30px) scale(1.5) rotate(-5deg)',offset:.55},{transform:'translate(-14px,-30px) scale(1.5) rotate(4deg)',offset:.75},{transform:'translate(-14px,-30px) scale(1.5) rotate(-2deg)',offset:.9},{transform:'none'}],{duration:STOP,easing:'ease-in-out'});
+  },WALK_IN);
+  setTimeout(()=>{moves.forEach(a=>a.play());bob.play()},WALK_IN+STOP);
+  setTimeout(()=>w.remove(),WALK+50);
   return true;
 }
 function lobby(){
@@ -266,9 +285,16 @@ async function next(){
           btns[r.c]?.classList.add('right');
           if(chosen&&chosen!==btns[r.c])chosen.classList.add('wrong');
         }else if(r.at&&mapSvg)mapSvg.star(...r.at);
-        // Al fallar cruza el muñeco: 3 segundos más antes de la siguiente
-        const walk=!good&&walker();
-        setTimeout(()=>{if(playing)next()},good?1400:walk?3300:2200);
+        // Al fallar: se explica la correcta y el muñeco la señala
+        let why=null;
+        if(!good&&r.why){
+          if(!q.map)[...box.children].forEach((b,i)=>{if(i!==r.c&&b!==chosen)b.hidden=true});
+          why=el('div');why.className='whybox';
+          why.append(el('b',q.map?'💡 Dónde estaba':'💡 Por qué es «'+q.o[r.c]+'»'),el('p',r.why));
+          $('m').append(why);why.scrollIntoView({block:'nearest',behavior:'smooth'});
+        }
+        const walk=!good&&walker(why);
+        setTimeout(()=>{if(playing)next()},good?1400:walk?WALK+300:why?4000:2200);
       }catch(e){fail(e)}
     };
     if(q.map){
