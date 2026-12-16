@@ -79,6 +79,8 @@ body:has(.hero) h1{display:none}
 .whybox b{display:block;font-size:14px;margin-bottom:4px;color:#4ade80}.whybox p{margin:0;font-size:14px;line-height:1.35;color:#fff}
 @keyframes pop{from{transform:scale(.85);opacity:0}}
 .wk-a2{transform-box:view-box}
+.wk-say{position:absolute;left:58px;top:-150px;z-index:3;padding:10px 16px;border-radius:22px;background:#fff;color:#111;font:900 24px/1 system-ui,sans-serif;letter-spacing:.02em;white-space:nowrap;opacity:0;transform-origin:15% 100%;box-shadow:0 6px 16px #0007}
+.wk-say::after{content:'';position:absolute;left:14px;bottom:-12px;border:8px solid transparent;border-top:14px solid #fff;border-bottom:0;transform:skewX(-20deg)}
 </style></head><body>
 <h1>Muditos Quiz</h1><main id="m"></main><div id="pins"></div><nav id="nav"></nav><div id="chart"></div><table id="rank"></table><div id="leaders"></div><div id="review"></div>
 <script>
@@ -173,7 +175,7 @@ const WALK_IN=1000,STOP=2400,WALK_OUT=1000,WALK=WALK_IN+STOP+WALK_OUT;
 function walker(target){
   if(!FACE)return false;
   const w=document.createElement('div');w.className='walker';w.setAttribute('aria-hidden','true');
-  w.innerHTML=`<img class="wk-head" src="${FACE}" alt=""><svg viewBox="0 0 120 170" class="wk-body">
+  w.innerHTML=`<div class="wk-say">BROOOO…</div><img class="wk-head" src="${FACE}" alt=""><svg viewBox="0 0 120 170" class="wk-body">
    <g class="wk-arm wk-a1"><path d="M30 18 L18 70" stroke="#e8eef2" stroke-width="15" stroke-linecap="round"/><circle cx="18" cy="74" r="7" fill="#e7b9a0"/></g>
    <g class="wk-leg wk-l1"><path d="M48 86 L44 150" stroke="#2b3a55" stroke-width="18" stroke-linecap="round"/><path d="M32 158 h24" stroke="#1b1b1b" stroke-width="10" stroke-linecap="round"/></g>
    <g class="wk-leg wk-l2"><path d="M72 86 L76 150" stroke="#2b3a55" stroke-width="18" stroke-linecap="round"/><path d="M68 158 h24" stroke="#1b1b1b" stroke-width="10" stroke-linecap="round"/></g>
@@ -205,6 +207,8 @@ function walker(target){
     arm.animate([{transform:'rotate(0deg)'},{transform:`rotate(${angle}deg)`,offset:.15},{transform:`rotate(${angle+6}deg)`,offset:.35},{transform:`rotate(${angle}deg)`,offset:.55},{transform:`rotate(${angle+6}deg)`,offset:.75},{transform:`rotate(${angle}deg)`,offset:.9},{transform:'rotate(0deg)'}],{duration:STOP,easing:'ease-in-out',composite:'replace'});
     // Mira al recuadro y luego se gira hacia ti acercando la cara
     w.querySelector('.wk-head').animate([{transform:'none'},{transform:'translateX(10px) rotate(14deg)',offset:.2},{transform:'translateX(10px) rotate(14deg)',offset:.35},{transform:'translate(-14px,-30px) scale(1.5) rotate(-5deg)',offset:.55},{transform:'translate(-14px,-30px) scale(1.5) rotate(4deg)',offset:.75},{transform:'translate(-14px,-30px) scale(1.5) rotate(-2deg)',offset:.9},{transform:'none'}],{duration:STOP,easing:'ease-in-out'});
+    // Bocadillo mientras te mira
+    w.querySelector('.wk-say').animate([{opacity:0,transform:'scale(.3)'},{opacity:0,transform:'scale(.3)',offset:.4},{opacity:1,transform:'scale(1.1)',offset:.48},{opacity:1,transform:'scale(1)',offset:.55},{opacity:1,transform:'scale(1)',offset:.9},{opacity:0,transform:'scale(.6)'}],{duration:STOP,easing:'ease-out'});
   },WALK_IN);
   setTimeout(()=>{moves.forEach(a=>a.play());bob.play()},WALK_IN+STOP);
   setTimeout(()=>w.remove(),WALK+50);
